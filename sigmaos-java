@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# sigmaos-java — SigmaOS Java runtime helper.
+#
+# Reports the active JDK, lists common JDK installs, and helps pick
+# JAVA_HOME. Delegates to system java/javac; does not install JDKs.
+#
+# Usage:
+#   sigmaos-java version|info     Show java/javac versions
+#   sigmaos-java which            Show resolved java binary
+#   sigmaos-java home [name]      Print JAVA_HOME for a JDK dir/name
+#   sigmaos-java list             List candidate JDKs
+set -euo pipefail
+
+usage() { sed -n '2,12p' "$0"; }
+
+cmd="${1:-info}"
+case "$cmd" in
+    -h|--help|help) usage; exit 0 ;;
+esac
+
+case "$cmd" in
+    version|info)
+        if command -v java >/dev/null 2>&1; then
+            echo "java:  $(java -version 2>&1 | head -1)"
+            echo "home:  ${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")" 2>/dev/null || echo unknown)}"
+        else
+            echo "[java] no java runtime found" >&2
+            exit 1
+        fi
+        if command -v javac >/dev/null 2>&1; then
+            echo "javac: $(javac -version 2>&1 | head -1)"
+        else
+            echo "javac: not installed (JRE only?)"
+        fi
+        ;;
+    which)
+        command -v java || { echo "[java] no java runtime found" >&2; exit 1; }
+        ;;
+    home)
+        name="${2:-}"
+        if [[ -n "$name" ]]; then
+            # Accept a JAVA_HOME path or a common name like jdk-21
+            if [[ -d "$name" ]]; then echo "$name"; exit 0; fi
+            for d in /usr/lib/jvm/*"$name"*; do
+                [[ -d "$d" ]] && { echo "$d"; exit 0; }
+            done
+            echo "[java] no JDK matching: $name" >&2; exit 1
+        fi
+        echo "${JAVA_HOME:-unknown}"
+        ;;
+    list)
+        found=0
+        for d in /usr/lib/jvm/*/; do
+            [[ -d "$d" ]] || continue
+            found=1
+            v=""
+            [[ -x "$d/bin/java" ]] && v="$("$d/bin/java" -version 2>&1 | head -1 | awk '{print $3}')"
+            echo "  $d ${v:+($v)}"
+        done
+        # Also check common arch paths
+        for j in /usr/lib/jvm/java-openjdk /opt/java/openjdk; do
+            [[ -d "$j" && $found -eq 0 ]] && echo "  $j"
+        done
+        [[ $found -eq 0 ]] && echo "  (no JDKs under /usr/lib/jvm)"
+        ;;
+    *) echo "[java] unknown command: $cmd" >&2; usage >&2; exit 2 ;;
+esac
