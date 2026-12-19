@@ -1,6 +1,6 @@
 ---
 name: sigmaos-java-maintenance
-description: Maintain SigmaOS-java (sigmaos): Java JDK helper — version/which/home/list.
+description: "Maintain SigmaOS-java (sigmaos): Java JDK helper — version/which/home/list."
 ---
 
 # SigmaOS-java Maintenance & Parity Skill
