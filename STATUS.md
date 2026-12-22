@@ -15,7 +15,7 @@
 
 ## Contract
 
-- Provides:  java_helper
+- Provides:  `java_helper`
 - Depends on:  
 - Interconnect hook: `tools-sigmaos.sh`
 
